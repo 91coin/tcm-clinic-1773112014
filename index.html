@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏥 中医门诊管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui, sans-serif; background: #f5f5f5; }
+        .header { background: linear-gradient(135deg, #2c5530, #4a7c59); color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 1.8em; margin-bottom: 5px; }
+        .nav { display: flex; justify-content: center; gap: 10px; padding: 15px; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .nav button { padding: 10px 20px; border: none; background: #4a7c59; color: white; border-radius: 5px; cursor: pointer; }
+        .nav button.active { background: #2c5530; }
+        .container { max-width: 1000px; margin: 20px auto; padding: 20px; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .card { background: white; border-radius: 10px; padding: 20px; margin: 15px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .card h3 { color: #2c5530; margin-bottom: 15px; border-bottom: 2px solid #4a7c59; padding-bottom: 10px; }
+        .form-group { margin: 15px 0; }
+        .form-group label { display: block; margin-bottom: 5px; color: #555; font-weight: 500; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 1em; }
+        .btn { background: #4a7c59; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
+        .btn:hover { background: #2c5530; }
+        .btn-danger { background: #dc3545; }
+        .table { width: 100%; border-collapse: collapse; }
+        .table th, .table td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        .table th { background: #f8f9fa; color: #2c5530; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .stat-card { background: linear-gradient(135deg, #4a7c59, #2c5530); color: white; padding: 20px; border-radius: 10px; text-align: center; }
+        .stat-card .num { font-size: 2.5em; font-weight: bold; }
+        .tag { display: inline-block; padding: 3px 10px; border-radius: 15px; font-size: 0.85em; }
+        .tag-green { background: #d4edda; color: #155724; }
+        .tag-yellow { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 中医门诊管理系统</h1>
+        <p>传承中医智慧，守护健康生活</p>
+    </div>
+    <div class="nav">
+        <button onclick="showPanel('register')" class="active">📋 挂号登记</button>
+        <button onclick="showPanel('patients')">👥 患者列表</button>
+        <button onclick="showPanel('doctors')">👨‍⚕️ 医生排班</button>
+        <button onclick="showPanel('stats')">📊 数据统计</button>
+    </div>
+    <div class="container">
+        <!-- 挂号登记 -->
+        <div id="register" class="panel active">
+            <div class="card">
+                <h3>📋 新患者挂号</h3>
+                <div class="form-group">
+                    <label>患者姓名</label>
+                    <input type="text" id="patientName" placeholder="输入姓名">
+                </div>
+                <div class="form-group">
+                    <label>性别</label>
+                    <select id="patientGender">
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>年龄</label>
+                    <input type="number" id="patientAge" placeholder="输入年龄">
+                </div>
+                <div class="form-group">
+                    <label>联系电话</label>
+                    <input type="tel" id="patientPhone" placeholder="输入电话">
+                </div>
+                <div class="form-group">
+                    <label>主诉症状</label>
+                    <textarea id="patientSymptom" rows="3" placeholder="描述主要症状"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>选择医生</label>
+                    <select id="selectedDoctor">
+                        <option value="张医师">张医师 - 中医内科</option>
+                        <option value="李医师">李医师 - 针灸科</option>
+                        <option value="王医师">王医师 - 推拿科</option>
+                    </select>
+                </div>
+                <button class="btn" onclick="registerPatient()">✅ 完成挂号</button>
+            </div>
+        </div>
+        <!-- 患者列表 -->
+        <div id="patients" class="panel">
+            <div class="card">
+                <h3>👥 患者列表</h3>
+                <table class="table">
+                    <thead>
+                        <tr><th>挂号单号</th><th>姓名</th><th>性别</th><th>年龄</th><th>症状</th><th>医生</th><th>状态</th><th>操作</th></tr>
+                    </thead>
+                    <tbody id="patientList"></tbody>
+                </table>
+            </div>
+        </div>
+        <!-- 医生排班 -->
+        <div id="doctors" class="panel">
+            <div class="card">
+                <h3>👨‍⚕️ 医生排班</h3>
+                <table class="table">
+                    <thead>
+                        <tr><th>医生</th><th>科室</th><th>今日号源</th><th>已挂号</th><th>状态</th></tr>
+                    </thead>
+                    <tbody id="doctorList"></tbody>
+                </table>
+            </div>
+        </div>
+        <!-- 数据统计 -->
+        <div id="stats" class="panel">
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="num" id="totalPatients">0</div>
+                    <div>总挂号数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num" id="todayPatients">0</div>
+                    <div>今日挂号</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num" id="totalDoctors">3</div>
+                    <div>坐诊医生</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // 数据初始化
+        let patients = JSON.parse(localStorage.getItem('tcm_patients')) || [];
+        const doctors = [
+            { name: '张医师', dept: '中医内科', quota: 30 },
+            { name: '李医师', dept: '针灸科', quota: 20 },
+            { name: '王医师', dept: '推拿科', quota: 25 }
+        ];
+        function save() { localStorage.setItem('tcm_patients', JSON.stringify(patients)); }
+        function showPanel(id) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+            if (id === 'patients') renderPatients();
+            if (id === 'doctors') renderDoctors();
+            if (id === 'stats') renderStats();
+        }
+        function registerPatient() {
+            const p = {
+                id: 'REG' + Date.now(),
+                name: document.getElementById('patientName').value,
+                gender: document.getElementById('patientGender').value,
+                age: document.getElementById('patientAge').value,
+                phone: document.getElementById('patientPhone').value,
+                symptom: document.getElementById('patientSymptom').value,
+                doctor: document.getElementById('selectedDoctor').value,
+                date: new Date().toLocaleDateString('zh-CN'),
+                status: '待诊'
+            };
+            if (!p.name) { alert('请输入姓名'); return; }
+            patients.push(p);
+            save();
+            alert('✅ 挂号成功！\n挂号单号：' + p.id);
+            document.getElementById('patientName').value = '';
+            document.getElementById('patientAge').value = '';
+            document.getElementById('patientPhone').value = '';
+            document.getElementById('patientSymptom').value = '';
+        }
+        function renderPatients() {
+            document.getElementById('patientList').innerHTML = patients.map(p => `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${p.name}</td>
+                    <td>${p.gender}</td>
+                    <td>${p.age}</td>
+                    <td>${p.symptom}</td>
+                    <td>${p.doctor}</td>
+                    <td><span class="tag tag-green">${p.status}</span></td>
+                    <td><button class="btn btn-danger" onclick="deletePatient('${p.id}')">删除</button></td>
+                </tr>
+            `).join('');
+        }
+        function renderDoctors() {
+            document.getElementById('doctorList').innerHTML = doctors.map(d => {
+                const booked = patients.filter(p => p.doctor === d.name && p.date === new Date().toLocaleDateString('zh-CN')).length;
+                return `<tr><td>${d.name}</td><td>${d.dept}</td><td>${d.quota}</td><td>${booked}</td><td><span class="tag ${booked >= d.quota ? 'tag-yellow' : 'tag-green'}">${booked >= d.quota ? '已满' : '可挂号'}</span></td></tr>`;
+            }).join('');
+        }
+        function renderStats() {
+            const today = new Date().toLocaleDateString('zh-CN');
+            document.getElementById('totalPatients').textContent = patients.length;
+            document.getElementById('todayPatients').textContent = patients.filter(p => p.date === today).length;
+        }
+        function deletePatient(id) {
+            if (confirm('确定删除此挂号记录？')) {
+                patients = patients.filter(p => p.id !== id);
+                save();
+                renderPatients();
+            }
+        }
+    </script>
+</body>
+</html>
